@@ -166,12 +166,23 @@ async def main() -> None:  # pragma: no cover - wiring around OutboxRelay.run
     import socket
 
     from app.core.database import AsyncSessionFactory
-    from app.core.kafka_client import close_kafka_producer, create_kafka_producer
+    from app.core.kafka_client import (
+        close_kafka_producer,
+        create_kafka_producer,
+        ensure_kafka_topics,
+    )
     from app.core.logging import setup_logging
     from app.core.shutdown import stop_on_signals
 
     setup_logging()
     settings = get_settings()
+    try:
+        topics = await ensure_kafka_topics()
+        logger.info("kafka_topics_ready", topics=topics)
+    except Exception as exc:  # noqa: BLE001 - publishing can still work
+        # A managed Kafka may refuse topic admin to this user; topics then
+        # come from its auto-creation or its console, with their partitions
+        logger.error("kafka_topics_not_ensured", error=str(exc))
     producer = await create_kafka_producer()
     relay = OutboxRelay(
         asyncpg_dsn(settings.DATABASE_URL),

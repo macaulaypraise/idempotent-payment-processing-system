@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     KAFKA_SASL_MECHANISM: str = "SCRAM-SHA-256"
     KAFKA_SASL_USERNAME: str = ""
     KAFKA_SASL_PASSWORD: str = ""
+    # payments.v1 is spread over this many partitions, keyed by payment id;
+    # one charger per partition at most does work (app/core/kafka_topics.py)
+    KAFKA_PAYMENTS_PARTITIONS: int = 6
+    KAFKA_REPLICATION_FACTOR: int = 1
 
     # Payment provider (the PSP simulator locally). Replaces v1's
     # PAYMENT_PROVIDER_URL, which is no longer read.

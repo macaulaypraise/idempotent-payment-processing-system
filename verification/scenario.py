@@ -29,6 +29,7 @@ NETWORK_FAULTS = ("latency", "reset", "blackhole")
 KILLABLE = (
     "api-1",
     "charger-1",
+    "charger-2",
     "sweeper-1",
     "webhook_processor-1",
     "outbox_poller-1",

@@ -228,6 +228,11 @@ services:
       dockerfile: Dockerfile
       target: runtime
     command: .venv/bin/python -m app.workers.charger
+    # One Kafka consumer group over payments.v1's partitions (6 by default,
+    # KAFKA_PAYMENTS_PARTITIONS): each charger takes a share. More chargers
+    # than partitions would sit idle. docs/benchmarks.md has before and after.
+    deploy:
+      replicas: 3
     restart: unless-stopped
     env_file: .env
     environment:

@@ -179,7 +179,11 @@ Two relays; the one holding a session advisory lock publishes, in `seq`
 order, with an idempotent producer (`acks=all`). An insert trigger issues
 `NOTIFY`; the relay also polls on a fallback interval, which bounds failover.
 Order per payment holds because every writer locks the payment row before
-inserting its outbox row.
+inserting its outbox row. Events are keyed by payment id; `payments.v1` has
+6 partitions (`KAFKA_PAYMENTS_PARTITIONS`), so one payment's events share a
+partition and keep their order, while different payments are charged in
+parallel by up to one charger per partition. The relay creates or grows the
+topics at startup (`app/core/kafka_topics.py`); Kafka cannot shrink them.
 
 ### 6.6 Reconciliation (ADR 0008, `docs/reconciliation.md`)
 
@@ -282,16 +286,18 @@ itself, found by its self-tests. The full log, with failing sequences, is in
 
 ## 11. Known limitations
 
-- **Throughput is bounded by one sequential charger.** `payments.v1` has one
-  partition and the charger handles one message at a time, so captures are
-  serial: about 22 captures/s end to end on the bench machine, so at 50
+- **Captures were bounded by one sequential charger (fixed in v2.1).**
+  `payments.v1` had one partition and the charger handles one message at a
+  time, so captures were serial: about 22 captures/s end to end on the bench machine, so at 50
   users (41 creates/s) the queue grows and time to capture reached p50 33 s,
   p99 53 s; at 20 users (20 creates/s) it was p50 2.7 s. Measured with
   `make bench` on a 2 vCPU / 8 GB Linux VM, 2026-11-22. A WSL2 laptop
   (3 CPUs, 3.8 GiB) shows the same shape: 27 creates/s against 11.7
-  captures/s (docs/benchmarks.md). The
-  `psp_clearing`, `bank` and `psp_fees` hot rows are the next limit, not
-  the first; more partitions and chargers come before them.
+  captures/s (docs/benchmarks.md). v2.1 gives the topic 6 partitions keyed
+  by payment id and runs 3 chargers: on the same VM, time to capture fell
+  from p50 38 s to 3.6 s and the backlog drained in 11 s instead of 53 s,
+  until the 2 vCPUs themselves became the limit. The `psp_clearing`, `bank`
+  and `psp_fees` hot rows are the next limit after CPU.
 - Every bench number comes from one machine running every service, the
   load generator included: they compare changes on the same machine, not
   production capacity.
@@ -307,7 +313,8 @@ itself, found by its self-tests. The full log, with failing sequences, is in
 
 ## 12. At 10x scale
 
-- Partition `payments.v1` by payment id and run a charger per partition.
+- More partitions and chargers on their own hosts (v2.1 already partitions
+  `payments.v1` by payment id; a charger per partition is the ceiling).
 - Stop caching totals on system accounts; derive them from entries with
   periodic snapshots.
 - Partition the outbox by aggregate hash with one leader per partition, or

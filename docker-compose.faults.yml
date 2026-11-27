@@ -188,6 +188,8 @@ services:
   charger:
     <<: *app
     command: .venv/bin/python -m app.workers.charger
+    deploy:
+      replicas: 2 # chargers race and rebalance partitions under the faults
     environment:
       <<: *app-env
       FAILPOINTS: ${CHARGER_FAILPOINTS:-}

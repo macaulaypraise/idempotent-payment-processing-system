@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
+from aiokafka.admin import AIOKafkaAdminClient
 
 from app.config import get_settings
 
@@ -61,3 +62,21 @@ async def create_kafka_consumer(
 
 async def close_kafka_consumer(consumer: AIOKafkaConsumer) -> None:
     await consumer.stop()
+
+
+async def ensure_kafka_topics() -> dict[str, str]:
+    """Create or grow the topics this system publishes to (kafka_topics.py)."""
+    from app.core.kafka_topics import ensure_topics, wanted_topics
+
+    admin = AIOKafkaAdminClient(
+        bootstrap_servers=settings.KAFKA_BOOTSTRAP_SERVERS, **_kafka_ssl_kwargs()
+    )
+    await admin.start()
+    try:
+        return await ensure_topics(
+            admin,
+            wanted_topics(settings.KAFKA_PAYMENTS_PARTITIONS),
+            settings.KAFKA_REPLICATION_FACTOR,
+        )
+    finally:
+        await admin.close()

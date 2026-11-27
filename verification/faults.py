@@ -135,12 +135,17 @@ async def recreate(*services: str, env: dict[str, str] | None = None) -> None:
         raise RuntimeError(f"recreating {services} failed:\n{output}")
 
 
-async def restarts(name: str) -> int:
-    """How often Docker restarted a container (each failpoint crash is one)."""
-    code, output = await _run(
-        "docker", "inspect", "--format", "{{.RestartCount}}", container(name)
-    )
-    return int(output.strip()) if code == 0 and output.strip().isdigit() else 0
+async def restarts(service: str) -> int:
+    """How often Docker restarted a service's containers, all replicas
+    together (each failpoint crash is one restart)."""
+    code, ids = await compose("ps", "-q", service)
+    total = 0
+    for container_id in ids.split() if code == 0 else []:
+        _, output = await _run(
+            "docker", "inspect", "--format", "{{.RestartCount}}", container_id
+        )
+        total += int(output.strip()) if output.strip().isdigit() else 0
+    return total
 
 
 # --- toxiproxy -------------------------------------------------------------------
@@ -459,7 +464,7 @@ class Runner:
             self.armed.update(services)
         elif event.action == "failpoint_off":
             services = event.target.split(",")
-            crashes = sum([await restarts(f"{s}-1") for s in services])
+            crashes = sum([await restarts(s) for s in services])
             self.stats["failpoint crashes"] += crashes
             detail = f"{crashes} crashes"
             await recreate(*services)

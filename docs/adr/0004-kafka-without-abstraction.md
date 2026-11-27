@@ -47,10 +47,14 @@ enough for every use. The question is whether Kafka earns its place.
 - Hosting needs a managed Kafka that allows three topics, or the live demo is
   local-only. **Decided at Stage 8: local-only.** The v1 Redpanda trial is
   gone, and the one-command local stack is the deliverable.
-- `payments.v1` is auto-created with one partition and consumed by one
-  charger, one message at a time. `make bench` measures that as the
-  throughput limit (DESIGN.md section 11), before any hot row. Partitioning by
-  payment id keeps per-payment order and is the first scaling step.
+- `payments.v1` was auto-created with one partition and consumed by one
+  charger, one message at a time. `make bench` measured that as the
+  throughput limit (DESIGN.md section 11), before any hot row. **v2.1**
+  creates it with 6 partitions keyed by payment id (per-payment order kept)
+  and runs 3 chargers in one consumer group: time to capture fell tenfold on
+  the bench machine (docs/benchmarks.md). Partition count is the ceiling on
+  useful chargers, and growing it later remaps keys, so it is set generously
+  up front.
 - The fault layer (Stage 7) runs real Kafka behind Toxiproxy, advertised
   through the proxy; blackholes and resets on Kafka cost lag, never
   correctness.

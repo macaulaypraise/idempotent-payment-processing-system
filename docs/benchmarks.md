@@ -46,6 +46,30 @@ charger more than two to one.
   fast as they are captured, so time to capture grows for as long as the load
   lasts. This is the measured throughput limit (DESIGN.md §11).
 
+## v2.1: payments.v1 partitioned, three chargers
+
+The runs above show captures stalling at about 20/s: `payments.v1` was
+auto-created with one partition, and a consumer group gives one partition to
+one charger. v2.1 creates the topic with 6 partitions (keyed by payment id,
+so each payment's events stay in order) and runs 3 chargers.
+
+Same VM, same load (50 users, 60 s), back to back, 2026-11-27:
+
+| | Creates/s | POST p50 / p99 | Captures/s | Time to capture p50 / p99 | Backlog drained after the load |
+|---|---|---|---|---|---|
+| 1 partition, 1 charger | 39.3 | 530 / 1,100 ms | 21.1 | 38 / 53 s | 53 s |
+| 6 partitions, 3 chargers | 31.8 | 760 / 1,400 ms | 27.7 | 3.6 / 12.5 s | 11 s |
+
+**Reading it:**
+- Time to capture fell tenfold: payments no longer queue behind one charger.
+- Captures now nearly keep pace with creates, but both are lower than they
+  would be with spare CPU. Three chargers and Locust compete with every
+  other service for 2 vCPUs, so creates dropped 19%. On this box the limit
+  has moved from the charger to the CPU.
+- This is a fix for the measured bottleneck, not a capacity claim. A
+  machine with more cores, or chargers on their own hosts, is where the
+  partitioning pays off in full.
+
 ## `make load-test-redis-kill`
 
 Locust with both `LegitimateUser` and `ConcurrentDuplicateUser` (the same

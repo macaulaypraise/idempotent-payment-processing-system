@@ -6,7 +6,35 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased] — v2 "Ledgerline" (branch `v2`)
+## [Unreleased] — v2.1 (branch `v2.1-charger`)
+
+### Captures in parallel
+
+**Found by measurement:** `make bench` showed captures stalling at about
+20/s while creates ran at 40/s, so time to capture grew for as long as load
+lasted (p50 38 s at 50 users). `payments.v1` was auto-created with one
+partition, and a consumer group gives one partition to one charger.
+
+**Changed**
+- The outbox relay creates or grows its topics at startup
+  (`app/core/kafka_topics.py`): `payments.v1` gets `KAFKA_PAYMENTS_PARTITIONS`
+  (default 6), keyed by payment id as before, so each payment's events keep
+  their order. Kafka cannot shrink a topic; an existing bigger one is left
+  alone.
+- The dev stack runs 3 chargers; the fault stack runs 2, so chargers race
+  and rebalance under faults. `charger-2` joined the processes a scenario
+  may kill, and crash counts add up every replica.
+
+**Measured** (same 2 vCPU VM, 50 users, back to back): time to capture p50
+38 s → 3.6 s, p99 53 s → 12.5 s, backlog drained in 11 s instead of 53 s,
+captures 21.1/s → 27.7/s. Creates fell 39.3/s → 31.8/s: the 2 vCPUs are now
+the limit (docs/benchmarks.md).
+
+**Upgrading a running stack:** the relay grows an existing one-partition
+topic at startup; restart the relays and chargers afterwards so they see the
+new partitions (clients refresh metadata only every 5 minutes).
+
+## [Released] — v2.0.0 "Ledgerline"
 
 v2 rebuilds IPPS as a money-movement core: Postgres-backed idempotency, a
 double-entry ledger, a hostile PSP simulator, reconciliation, and a
