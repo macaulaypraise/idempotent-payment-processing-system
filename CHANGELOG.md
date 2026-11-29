@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased] — v2.1 (branch `v2.1-charger`)
+## [Released] — v2.1.0 — 2026-11-29
 
 ### Captures in parallel
 
@@ -28,7 +28,10 @@ partition, and a consumer group gives one partition to one charger.
 **Measured** (same 2 vCPU VM, 50 users, back to back): time to capture p50
 38 s → 3.6 s, p99 53 s → 12.5 s, backlog drained in 11 s instead of 53 s,
 captures 21.1/s → 27.7/s. Creates fell 39.3/s → 31.8/s: the 2 vCPUs are now
-the limit (docs/benchmarks.md).
+the limit (docs/benchmarks.md). On the WSL2 laptop (3 CPUs, 3.8 GiB), a
+week apart: time to capture p50 59 s → 14.7 s, captures 11.7/s → 15.7/s,
+backlog drained in 24 s instead of 81 s; creates 27.0/s → 20.9/s, and
+captures still trail creates there.
 
 **Upgrading a running stack:** the relay grows an existing one-partition
 topic at startup; restart the relays and chargers afterwards so they see the

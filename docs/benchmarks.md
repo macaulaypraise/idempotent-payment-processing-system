@@ -60,12 +60,27 @@ Same VM, same load (50 users, 60 s), back to back, 2026-11-27:
 | 1 partition, 1 charger | 39.3 | 530 / 1,100 ms | 21.1 | 38 / 53 s | 53 s |
 | 6 partitions, 3 chargers | 31.8 | 760 / 1,400 ms | 27.7 | 3.6 / 12.5 s | 11 s |
 
+The WSL2 laptop above, before (2026-11-22, v2.0) and after (2026-11-29,
+v2.1.0). Same machine and load, but a week apart rather than back to back:
+
+| | Creates/s | POST p50 / p99 | Captures/s | Time to capture p50 / p99 | Backlog drained after the load |
+|---|---|---|---|---|---|
+| 1 partition, 1 charger | 27.0 | 950 / 1,800 ms | 11.7 | 59 / 77 s | 81 s |
+| 6 partitions, 3 chargers | 20.9 | 1,400 / 3,000 ms | 15.7 | 14.7 / 23.8 s | 24 s |
+
+No failed requests (1,163), no shared keys, every payment captured.
+
 **Reading it:**
-- Time to capture fell tenfold: payments no longer queue behind one charger.
+- Time to capture fell tenfold on the VM and fourfold on the laptop:
+  payments no longer queue behind one charger.
 - Captures now nearly keep pace with creates, but both are lower than they
   would be with spare CPU. Three chargers and Locust compete with every
   other service for 2 vCPUs, so creates dropped 19%. On this box the limit
   has moved from the charger to the CPU.
+- The laptop has less headroom (3.8 GiB for every service plus
+  monitoring). Creates fell 23% and POST p99 rose to 3 s, and captures still
+  trail creates (15.7/s against 20.9/s, down from 11.7 against 27.0), so a
+  backlog still builds while load lasts; it now clears in 24 s.
 - This is a fix for the measured bottleneck, not a capacity claim. A
   machine with more cores, or chargers on their own hosts, is where the
   partitioning pays off in full.
