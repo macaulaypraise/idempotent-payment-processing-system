@@ -21,6 +21,8 @@ The verification log, including the bugs it found (one in the system's
 retry ordering, two found by fault injection, six in the harness itself), is
 in [docs/verification.md](docs/verification.md).
 
+**Demo:** [docs/demo.cast](docs/demo.cast), a terminal recording of `make demo` (`asciinema play docs/demo.cast`).
+
 ## What this is not
 
 - **Not a payment service provider.** It never touches card data; payment
@@ -130,6 +132,7 @@ and an `Idempotency-Key`. OpenAPI at http://localhost:8000/docs.
 - [docs/benchmarks.md](docs/benchmarks.md): the measured runs behind the
   numbers above, with their machines.
 - [CHANGELOG.md](CHANGELOG.md): stage by stage.
+- [docs/demo.cast](docs/demo.cast), a terminal recording of `make demo` (`asciinema play docs/demo.cast`).
 
 Python 3.12 · FastAPI · PostgreSQL 16 · Redis 7 · Kafka 4.2 (KRaft) ·
 SQLAlchemy (async) · Alembic · Hypothesis · Toxiproxy · Locust · Prometheus ·
